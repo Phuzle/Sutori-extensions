@@ -1,0 +1,6 @@
+[install]
+exact = false
+auto = "auto"
+
+[bundle]
+target = "browser"

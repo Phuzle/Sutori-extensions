@@ -1,0 +1,22 @@
+{
+  "name": "sutori-extensions",
+  "version": "1.0.0",
+  "description": "JavaScript scraper extensions for the Sutori Web Novel Reader",
+  "type": "module",
+  "scripts": {
+    "build": "bun run build.js",
+    "build:watch": "bun --watch run build.js",
+    "dev": "bun run build.js --watch",
+    "lint": "bun x eslint src/**/*.js",
+    "clean": "rm -rf dist && mkdir dist"
+  },
+  "dependencies": {
+    "cheerio": "^1.0.0"
+  },
+  "devDependencies": {
+    "eslint": "^9.0.0"
+  },
+  "engines": {
+    "bun": ">=1.0.0"
+  }
+}

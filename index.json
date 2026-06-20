@@ -1,0 +1,13 @@
+{
+  "extensions": [
+    {
+      "id": "novelbuddy",
+      "name": "NovelBuddy",
+      "version": "1.0.0",
+      "lang": "en",
+      "baseUrl": "https://novelbuddy.com",
+      "scriptUrl": "https://raw.githubusercontent.com/phuzle/Sutori-extensions/main/dist/novelbuddy.js",
+      "updatedAt": "2026-06-20T10:02:45.308Z"
+    }
+  ]
+}
