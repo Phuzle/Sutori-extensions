@@ -1,8 +1,9 @@
 {
   "id": "novelbuddy",
   "name": "NovelBuddy",
-  "version": "1.0.0",
-  "lang": "en",
+  "version": "1.0.1",
+  "langs": ["en"],
+  "iconUrl": "https://novelbuddy.com/favicon.ico",
   "baseUrl": "https://novelbuddy.com",
   "apiUrl": "https://api.novelbuddy.com"
 }

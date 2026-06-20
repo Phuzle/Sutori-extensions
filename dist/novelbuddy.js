@@ -13552,37 +13552,16 @@
   // node_modules/cheerio/dist/browser/load-parse.js
   var parse5 = getParse((content, options, isDocument2, context) => options._useHtmlParser2 ? parseDocument(content, options) : parseWithParse5(content, options, isDocument2, context));
   var load = getLoad(parse5, (dom, options) => options._useHtmlParser2 ? esm_default(dom, options) : renderWithParse5(dom));
-  // src/_base/extension-interface.js
+  // src/_base/extension-interface.ts
   class SutoriExtension {
-    get id() {
-      throw new Error("Extension must define a unique id");
-    }
-    get name() {
-      throw new Error("Extension must define a name");
-    }
-    get baseUrl() {
-      throw new Error("Extension must define a baseUrl");
-    }
     get version() {
       return "1.0.0";
     }
-    get lang() {
-      return "en";
+    get langs() {
+      return ["en"];
     }
-    getNovelDetails(rawHtml) {
-      throw new Error("getNovelDetails() must be implemented");
-    }
-    getChapterList(rawHtml) {
-      throw new Error("getChapterList() must be implemented");
-    }
-    getChapterText(rawHtml) {
-      throw new Error("getChapterText() must be implemented");
-    }
-    getSearchResults(rawHtml, query) {
-      throw new Error("getSearchResults() must be implemented");
-    }
-    buildSearchUrl(query, page = 1) {
-      throw new Error("buildSearchUrl() must be implemented");
+    get iconUrl() {
+      return "";
     }
     buildNovelUrl(slug) {
       return `${this.baseUrl}/${slug}`;
@@ -13594,7 +13573,7 @@
     }
   }
 
-  // src/novelbuddy/index.js
+  // src/novelbuddy/index.ts
   class NovelBuddyExtension extends SutoriExtension {
     get id() {
       return "novelbuddy";
@@ -13606,14 +13585,18 @@
       return "https://novelbuddy.com";
     }
     get version() {
-      return "1.0.0";
+      return "1.0.1";
     }
-    get lang() {
-      return "en";
+    get langs() {
+      return ["en"];
     }
-    getNovelDetails(rawHtml) {
+    get iconUrl() {
+      return "https://novelbuddy.com/favicon.ico";
+    }
+    getNovelDetails(payload) {
       try {
-        const $2 = load(rawHtml);
+        if (payload.trim().startsWith("{")) {}
+        const $2 = load(payload);
         const nextDataScript = $2("#__NEXT_DATA__").text().trim();
         if (nextDataScript) {
           try {
@@ -13658,9 +13641,9 @@
         });
       }
     }
-    getChapterList(rawHtml) {
+    getChapterList(payload) {
       try {
-        const $2 = load(rawHtml);
+        const $2 = load(payload);
         const nextDataScript = $2("#__NEXT_DATA__").text().trim();
         if (nextDataScript) {
           try {
@@ -13690,9 +13673,10 @@
         return JSON.stringify([{ _error: err.message }]);
       }
     }
-    getChapterText(rawHtml) {
+    getChapterText(payload) {
       try {
-        const $2 = load(rawHtml);
+        if (payload.trim().startsWith("{")) {}
+        const $2 = load(payload);
         const nextDataScript = $2("#__NEXT_DATA__").text().trim();
         if (nextDataScript) {
           try {
@@ -13727,9 +13711,9 @@
         return JSON.stringify([`[Error extracting chapter text: ${err.message}]`]);
       }
     }
-    getSearchResults(rawHtml, query) {
+    getSearchResults(payload, query) {
       try {
-        const $2 = load(rawHtml);
+        const $2 = load(payload);
         const nextDataScript = $2("#__NEXT_DATA__").text().trim();
         if (nextDataScript) {
           try {
@@ -13833,11 +13817,19 @@
     }
   }
   var _extension = new NovelBuddyExtension;
-  var EXTENSION_MANIFEST = {
+  globalThis.getNovelDetails = (payload) => _extension.getNovelDetails(payload);
+  globalThis.getChapterList = (payload) => _extension.getChapterList(payload);
+  globalThis.getChapterText = (payload) => _extension.getChapterText(payload);
+  globalThis.getSearchResults = (payload, query) => _extension.getSearchResults(payload, query);
+  globalThis.buildSearchUrl = (query, page) => _extension.buildSearchUrl(query, page);
+  globalThis.buildLatestUrl = (page) => _extension.buildLatestUrl(page);
+  globalThis.buildBrowseUrl = (page) => _extension.buildBrowseUrl(page);
+  globalThis.EXTENSION_MANIFEST = {
     id: _extension.id,
     name: _extension.name,
     baseUrl: _extension.baseUrl,
     version: _extension.version,
-    lang: _extension.lang
+    langs: _extension.langs,
+    iconUrl: _extension.iconUrl
   };
 })();

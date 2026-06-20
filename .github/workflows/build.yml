@@ -1,0 +1,34 @@
+name: Build Extensions
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "src/**"
+      - "build.ts"
+      - "package.json"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v1
+        with:
+          bun-version: latest
+
+      - name: Install Dependencies
+        run: bun install
+
+      - name: Build Extensions
+        run: bun run build
+
+      - name: Commit and Push Changes
+        uses: stefanzweifel/git-auto-commit-action@v5
+        with:
+          commit_message: "chore(extensions): auto-build index.min.json and dist/"
+          file_pattern: "dist/* index.json index.min.json"

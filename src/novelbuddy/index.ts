@@ -1,45 +1,27 @@
-/**
- * NovelBuddy Extension for Sutori
- * =================================
- * Source: https://novelbuddy.com
- * API:    https://api.novelbuddy.com
- *
- * NovelBuddy is a Next.js application. Its pages are server-side rendered,
- * so the HTML returned by Dio contains fully hydrated content that can be
- * parsed with Cheerio without requiring JavaScript execution.
- *
- * URL Patterns:
- *   Novel Detail:  https://novelbuddy.com/novel/<slug>
- *   Chapter Read:  https://novelbuddy.com/novel/<slug>/chapter-<n>
- *   Search:        https://novelbuddy.com/search?q=<query>&page=<n>
- *   Browse/Latest: https://novelbuddy.com/latest?page=<n>
- *   Genre Browse:  https://novelbuddy.com/genre/<genre-slug>?page=<n>
- */
-
 import * as cheerio from "cheerio";
-import { SutoriExtension } from "../_base/extension-interface.js";
+import { SutoriExtension } from "../_base/extension-interface.ts";
 
 class NovelBuddyExtension extends SutoriExtension {
   get id() { return "novelbuddy"; }
   get name() { return "NovelBuddy"; }
   get baseUrl() { return "https://novelbuddy.com"; }
-  get version() { return "1.0.0"; }
-  get lang() { return "en"; }
+  get version() { return "1.0.1"; }
+  get langs() { return ["en"]; }
+  get iconUrl() { return "https://novelbuddy.com/favicon.ico"; }
 
   // ─── Novel Details ────────────────────────────────────────────────────────
 
-  /**
-   * Parse novel metadata from a novel detail page.
-   * Novel page URL: https://novelbuddy.com/novel/<slug>
-   *
-   * @param {string} rawHtml
-   * @returns {string} JSON-stringified NovelDetails
-   */
-  getNovelDetails(rawHtml) {
+  getNovelDetails(payload: string): string {
     try {
-      const $ = cheerio.load(rawHtml);
+      // Allow passing JSON API response or HTML payload
+      if (payload.trim().startsWith("{")) {
+         // Placeholder for future API compatibility logic
+         // For now, NovelBuddy uses HTML
+      }
 
-      // Try extracting from Next.js __NEXT_DATA__ JSON first (most reliable)
+      const $ = cheerio.load(payload);
+
+      // Try extracting from Next.js __NEXT_DATA__ JSON first
       const nextDataScript = $("#__NEXT_DATA__").text().trim();
       if (nextDataScript) {
         try {
@@ -55,9 +37,7 @@ class NovelBuddyExtension extends SutoriExtension {
               genres: this._extractGenresFromComic(comic),
             });
           }
-        } catch (_) {
-          // Fall through to DOM parsing
-        }
+        } catch (_) {}
       }
 
       // Fallback: DOM-based parsing
@@ -71,34 +51,30 @@ class NovelBuddyExtension extends SutoriExtension {
         $("span:contains('Author')").next().text().trim() ||
         "Unknown";
 
-      // Cover image — NovelBuddy uses various selectors depending on layout version
       const coverEl =
         $(".novel-cover img, .book-cover img, .novel-thumbnail img, figure.cover img").first();
       const coverUrl = this._resolveImageUrl(
         coverEl.attr("src") || coverEl.attr("data-src") || ""
       );
 
-      // Summary — strip HTML tags from the description block
       const summaryHtml =
         $(".novel-summary .content, .summary-content, .description-content, .novel-body .content").html() ||
         $(".novel-summary, .desc-text").html() || "";
       const summary = this._stripHtml(summaryHtml);
 
-      // Status badge
       const statusText =
         $(".novel-status span, .status span, span.status, li:contains('Status') span").text().trim() ||
         $("[class*='status']").first().text().trim();
       const status = this._normalizeStatus(statusText);
 
-      // Genres — anchor tags inside genre/tag section
-      const genres = [];
+      const genres: string[] = [];
       $(".novel-genres a, .genres a, .tags a, a[href*='/genre/']").each((_, el) => {
         const g = $(el).text().trim();
         if (g && !genres.includes(g)) genres.push(g);
       });
 
       return JSON.stringify({ title, author, coverUrl, summary, status, genres });
-    } catch (err) {
+    } catch (err: any) {
       return JSON.stringify({
         title: "", author: "", coverUrl: "", summary: "",
         status: "Unknown", genres: [],
@@ -109,18 +85,10 @@ class NovelBuddyExtension extends SutoriExtension {
 
   // ─── Chapter List ─────────────────────────────────────────────────────────
 
-  /**
-   * Parse the chapter list from the novel detail page HTML.
-   * NovelBuddy embeds chapter data in __NEXT_DATA__ on the novel page.
-   *
-   * @param {string} rawHtml
-   * @returns {string} JSON-stringified ChapterItem[]
-   */
-  getChapterList(rawHtml) {
+  getChapterList(payload: string): string {
     try {
-      const $ = cheerio.load(rawHtml);
+      const $ = cheerio.load(payload);
 
-      // Primary: extract from __NEXT_DATA__ JSON
       const nextDataScript = $("#__NEXT_DATA__").text().trim();
       if (nextDataScript) {
         try {
@@ -128,7 +96,7 @@ class NovelBuddyExtension extends SutoriExtension {
           const chapters = nextData?.props?.pageProps?.chapters;
           if (Array.isArray(chapters) && chapters.length > 0) {
             return JSON.stringify(
-              chapters.map((ch) => ({
+              chapters.map((ch: any) => ({
                 title: ch.name ?? ch.title ?? `Chapter ${ch.number ?? "?"}`,
                 url: ch.slug ? `/novel/${ch.comicSlug ?? ""}/chapter-${ch.slug}` : ch.url ?? "",
                 date: ch.updatedAt ?? ch.createdAt ?? null,
@@ -138,8 +106,7 @@ class NovelBuddyExtension extends SutoriExtension {
         } catch (_) {}
       }
 
-      // Fallback: DOM parse chapter list items
-      const chapters = [];
+      const chapters: any[] = [];
       const chapterSelector =
         ".chapter-list li a, .chapters-list a, ul.chapter-list a, .volume-list .chapter a";
 
@@ -155,25 +122,21 @@ class NovelBuddyExtension extends SutoriExtension {
       });
 
       return JSON.stringify(chapters);
-    } catch (err) {
+    } catch (err: any) {
       return JSON.stringify([{ _error: err.message }]);
     }
   }
 
   // ─── Chapter Text ─────────────────────────────────────────────────────────
 
-  /**
-   * Extract clean paragraph text from a chapter reading page.
-   * Chapter page URL: https://novelbuddy.com/novel/<slug>/chapter-<n>
-   *
-   * @param {string} rawHtml
-   * @returns {string} JSON-stringified string[] of paragraph texts
-   */
-  getChapterText(rawHtml) {
+  getChapterText(payload: string): string {
     try {
-      const $ = cheerio.load(rawHtml);
+      if (payload.trim().startsWith("{")) {
+        // API response fallback placeholder
+      }
 
-      // Try __NEXT_DATA__ first — some chapter content is embedded as JSON
+      const $ = cheerio.load(payload);
+
       const nextDataScript = $("#__NEXT_DATA__").text().trim();
       if (nextDataScript) {
         try {
@@ -188,8 +151,6 @@ class NovelBuddyExtension extends SutoriExtension {
         } catch (_) {}
       }
 
-      // Fallback: DOM parse the chapter content container
-      // Remove noise elements before extracting text
       const contentEl = $(
         "#chapter-content, .chapter-content, .reading-content, " +
         ".text-left.leading-relaxed, article.chapter-content, " +
@@ -197,18 +158,16 @@ class NovelBuddyExtension extends SutoriExtension {
       ).first();
 
       if (!contentEl.length) {
-        // Last resort: try any large text block
         return this._extractParagraphs($, "body");
       }
 
-      // Strip ads and irrelevant nodes from content area
       contentEl.find(
         "script, style, ins, iframe, .adsbygoogle, [class*='ad-'], " +
         "[id*='ad-'], .chapter-warning, .disclaimer, nav, footer, " +
         ".chapter-nav, .navigation, button, form"
       ).remove();
 
-      const paragraphs = [];
+      const paragraphs: string[] = [];
       contentEl.find("p, div.paragraph, br").each((_, el) => {
         if (el.tagName === "br") return;
         const text = $(el).text().trim();
@@ -217,7 +176,6 @@ class NovelBuddyExtension extends SutoriExtension {
         }
       });
 
-      // If no <p> tags found, fall back to line splitting on the text content
       if (paragraphs.length === 0) {
         const rawText = contentEl.text().trim();
         return JSON.stringify(
@@ -226,26 +184,17 @@ class NovelBuddyExtension extends SutoriExtension {
       }
 
       return JSON.stringify(paragraphs);
-    } catch (err) {
+    } catch (err: any) {
       return JSON.stringify([`[Error extracting chapter text: ${err.message}]`]);
     }
   }
 
   // ─── Search ───────────────────────────────────────────────────────────────
 
-  /**
-   * Parse search result listing from HTML.
-   * Search URL: https://novelbuddy.com/search?q=<query>&page=<n>
-   *
-   * @param {string} rawHtml
-   * @param {string} query
-   * @returns {string} JSON-stringified SearchResult[]
-   */
-  getSearchResults(rawHtml, query) {
+  getSearchResults(payload: string, query: string): string {
     try {
-      const $ = cheerio.load(rawHtml);
+      const $ = cheerio.load(payload);
 
-      // Try __NEXT_DATA__
       const nextDataScript = $("#__NEXT_DATA__").text().trim();
       if (nextDataScript) {
         try {
@@ -256,7 +205,7 @@ class NovelBuddyExtension extends SutoriExtension {
             nextData?.props?.pageProps?.novels;
           if (Array.isArray(comics) && comics.length > 0) {
             return JSON.stringify(
-              comics.map((c) => ({
+              comics.map((c: any) => ({
                 title: c.name ?? c.title ?? "",
                 url: `/novel/${c.slug ?? ""}`,
                 coverUrl: this._resolveImageUrl(c.image ?? c.cover ?? ""),
@@ -267,8 +216,7 @@ class NovelBuddyExtension extends SutoriExtension {
         } catch (_) {}
       }
 
-      // DOM fallback
-      const results = [];
+      const results: any[] = [];
       $(".novel-item, .book-item, .list-truyen-item-wrap, .search-item").each((_, el) => {
         const $el = $(el);
         const linkEl = $el.find("a[href*='/novel/']").first();
@@ -285,43 +233,27 @@ class NovelBuddyExtension extends SutoriExtension {
       });
 
       return JSON.stringify(results);
-    } catch (err) {
+    } catch (err: any) {
       return JSON.stringify([{ _error: err.message }]);
     }
   }
 
-  /**
-   * Build the search URL.
-   * @param {string} query
-   * @param {number} page
-   * @returns {string}
-   */
-  buildSearchUrl(query, page = 1) {
+  buildSearchUrl(query: string, page = 1): string {
     const encoded = encodeURIComponent(query.trim());
     return `${this.baseUrl}/search?q=${encoded}&page=${page}`;
   }
 
-  /**
-   * Build URL for the latest updates page.
-   * @param {number} page
-   * @returns {string}
-   */
-  buildLatestUrl(page = 1) {
+  buildLatestUrl(page = 1): string {
     return `${this.baseUrl}/latest?page=${page}`;
   }
 
-  /**
-   * Build URL for the home/popular listing.
-   * @param {number} page
-   * @returns {string}
-   */
-  buildBrowseUrl(page = 1) {
+  buildBrowseUrl(page = 1): string {
     return `${this.baseUrl}/home?page=${page}`;
   }
 
   // ─── Private Helpers ──────────────────────────────────────────────────────
 
-  _resolveImageUrl(url) {
+  private _resolveImageUrl(url: string): string {
     if (!url) return "";
     if (url.startsWith("http")) return url;
     if (url.startsWith("//")) return `https:${url}`;
@@ -329,7 +261,7 @@ class NovelBuddyExtension extends SutoriExtension {
     return url;
   }
 
-  _stripHtml(html) {
+  private _stripHtml(html: string): string {
     if (!html) return "";
     return html
       .replace(/<br\s*\/?>/gi, "\n")
@@ -345,7 +277,7 @@ class NovelBuddyExtension extends SutoriExtension {
       .trim();
   }
 
-  _normalizeStatus(raw) {
+  private _normalizeStatus(raw: string): string {
     const s = (raw ?? "").toLowerCase().trim();
     if (s.includes("complet")) return "Completed";
     if (s.includes("ongoing") || s.includes("on-going") || s.includes("updating")) return "Ongoing";
@@ -353,28 +285,28 @@ class NovelBuddyExtension extends SutoriExtension {
     return "Unknown";
   }
 
-  _extractAuthorFromComic(comic) {
+  private _extractAuthorFromComic(comic: any): string {
     if (!comic) return "Unknown";
     if (comic.authors && Array.isArray(comic.authors) && comic.authors.length > 0) {
-      return comic.authors.map((a) => a.name ?? a).join(", ");
+      return comic.authors.map((a: any) => a.name ?? a).join(", ");
     }
     return comic.author ?? "Unknown";
   }
 
-  _extractGenresFromComic(comic) {
+  private _extractGenresFromComic(comic: any): string[] {
     if (!comic) return [];
     if (comic.genres && Array.isArray(comic.genres)) {
-      return comic.genres.map((g) => g.name ?? g).filter(Boolean);
+      return comic.genres.map((g: any) => g.name ?? g).filter(Boolean);
     }
     if (comic.categories && Array.isArray(comic.categories)) {
-      return comic.categories.map((c) => c.name ?? c).filter(Boolean);
+      return comic.categories.map((c: any) => c.name ?? c).filter(Boolean);
     }
     return [];
   }
 
-  _extractParagraphs($, root = null) {
+  private _extractParagraphs($: cheerio.CheerioAPI, root: any = null): string {
     const container = root ? $(root) : $.root();
-    const paragraphs = [];
+    const paragraphs: string[] = [];
     container.find("p").each((_, el) => {
       const text = $(el).text().trim();
       if (text.length > 2) paragraphs.push(text);
@@ -384,25 +316,30 @@ class NovelBuddyExtension extends SutoriExtension {
 }
 
 // ─── Singleton export + global function bridge ────────────────────────────
-// The Sutori Flutter app calls these global functions via the QuickJS sandbox.
-// They are bound to the singleton extension instance.
 
 const _extension = new NovelBuddyExtension();
 
-// Global contract functions (called by the Flutter QuickJS bridge)
-function getNovelDetails(rawHtml) { return _extension.getNovelDetails(rawHtml); }
-function getChapterList(rawHtml)  { return _extension.getChapterList(rawHtml); }
-function getChapterText(rawHtml)  { return _extension.getChapterText(rawHtml); }
-function getSearchResults(rawHtml, query) { return _extension.getSearchResults(rawHtml, query); }
-function buildSearchUrl(query, page) { return _extension.buildSearchUrl(query, page); }
-function buildLatestUrl(page) { return _extension.buildLatestUrl(page); }
-function buildBrowseUrl(page) { return _extension.buildBrowseUrl(page); }
+// @ts-ignore: Required for global binding in QuickJS
+globalThis.getNovelDetails = (payload: string) => _extension.getNovelDetails(payload);
+// @ts-ignore
+globalThis.getChapterList = (payload: string) => _extension.getChapterList(payload);
+// @ts-ignore
+globalThis.getChapterText = (payload: string) => _extension.getChapterText(payload);
+// @ts-ignore
+globalThis.getSearchResults = (payload: string, query: string) => _extension.getSearchResults(payload, query);
+// @ts-ignore
+globalThis.buildSearchUrl = (query: string, page: number) => _extension.buildSearchUrl(query, page);
+// @ts-ignore
+globalThis.buildLatestUrl = (page: number) => _extension.buildLatestUrl(page);
+// @ts-ignore
+globalThis.buildBrowseUrl = (page: number) => _extension.buildBrowseUrl(page);
 
-// Extension metadata object (Flutter reads this on install)
-const EXTENSION_MANIFEST = {
+// @ts-ignore
+globalThis.EXTENSION_MANIFEST = {
   id: _extension.id,
   name: _extension.name,
   baseUrl: _extension.baseUrl,
   version: _extension.version,
-  lang: _extension.lang,
+  langs: _extension.langs,
+  iconUrl: _extension.iconUrl,
 };

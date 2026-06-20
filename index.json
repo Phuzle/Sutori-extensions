@@ -3,11 +3,14 @@
     {
       "id": "novelbuddy",
       "name": "NovelBuddy",
-      "version": "1.0.0",
-      "lang": "en",
+      "version": "1.0.1",
+      "langs": [
+        "en"
+      ],
       "baseUrl": "https://novelbuddy.com",
+      "iconUrl": "https://novelbuddy.com/favicon.ico",
       "scriptUrl": "https://raw.githubusercontent.com/phuzle/Sutori-extensions/main/dist/novelbuddy.js",
-      "updatedAt": "2026-06-20T10:02:45.308Z"
+      "updatedAt": "2026-06-20T11:05:46.013Z"
     }
   ]
 }
