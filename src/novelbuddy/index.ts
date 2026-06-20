@@ -319,23 +319,18 @@ class NovelBuddyExtension extends SutoriExtension {
 
 const _extension = new NovelBuddyExtension();
 
-// @ts-ignore: Required for global binding in QuickJS
-globalThis.getNovelDetails = (payload: string) => _extension.getNovelDetails(payload);
-// @ts-ignore
-globalThis.getChapterList = (payload: string) => _extension.getChapterList(payload);
-// @ts-ignore
-globalThis.getChapterText = (payload: string) => _extension.getChapterText(payload);
-// @ts-ignore
-globalThis.getSearchResults = (payload: string, query: string) => _extension.getSearchResults(payload, query);
-// @ts-ignore
-globalThis.buildSearchUrl = (query: string, page: number) => _extension.buildSearchUrl(query, page);
-// @ts-ignore
-globalThis.buildLatestUrl = (page: number) => _extension.buildLatestUrl(page);
-// @ts-ignore
-globalThis.buildBrowseUrl = (page: number) => _extension.buildBrowseUrl(page);
+// Standard trick to get the global scope in any JS environment (including QuickJS strict IIFEs)
+const g = (new Function('return this'))();
 
-// @ts-ignore
-globalThis.EXTENSION_MANIFEST = {
+g.getNovelDetails = (payload: string) => _extension.getNovelDetails(payload);
+g.getChapterList = (payload: string) => _extension.getChapterList(payload);
+g.getChapterText = (payload: string) => _extension.getChapterText(payload);
+g.getSearchResults = (payload: string, query: string) => _extension.getSearchResults(payload, query);
+g.buildSearchUrl = (query: string, page: number) => _extension.buildSearchUrl(query, page);
+g.buildLatestUrl = (page: number) => _extension.buildLatestUrl(page);
+g.buildBrowseUrl = (page: number) => _extension.buildBrowseUrl(page);
+
+g.EXTENSION_MANIFEST = {
   id: _extension.id,
   name: _extension.name,
   baseUrl: _extension.baseUrl,

@@ -13817,14 +13817,15 @@
     }
   }
   var _extension = new NovelBuddyExtension;
-  globalThis.getNovelDetails = (payload) => _extension.getNovelDetails(payload);
-  globalThis.getChapterList = (payload) => _extension.getChapterList(payload);
-  globalThis.getChapterText = (payload) => _extension.getChapterText(payload);
-  globalThis.getSearchResults = (payload, query) => _extension.getSearchResults(payload, query);
-  globalThis.buildSearchUrl = (query, page) => _extension.buildSearchUrl(query, page);
-  globalThis.buildLatestUrl = (page) => _extension.buildLatestUrl(page);
-  globalThis.buildBrowseUrl = (page) => _extension.buildBrowseUrl(page);
-  globalThis.EXTENSION_MANIFEST = {
+  var g = new Function("return this")();
+  g.getNovelDetails = (payload) => _extension.getNovelDetails(payload);
+  g.getChapterList = (payload) => _extension.getChapterList(payload);
+  g.getChapterText = (payload) => _extension.getChapterText(payload);
+  g.getSearchResults = (payload, query) => _extension.getSearchResults(payload, query);
+  g.buildSearchUrl = (query, page) => _extension.buildSearchUrl(query, page);
+  g.buildLatestUrl = (page) => _extension.buildLatestUrl(page);
+  g.buildBrowseUrl = (page) => _extension.buildBrowseUrl(page);
+  g.EXTENSION_MANIFEST = {
     id: _extension.id,
     name: _extension.name,
     baseUrl: _extension.baseUrl,
