@@ -13628,7 +13628,14 @@
           if (g && !genres.includes(g))
             genres.push(g);
         });
-        return JSON.stringify({ title, author, coverUrl, summary, status, genres });
+        return JSON.stringify({
+          title,
+          author,
+          coverUrl,
+          summary,
+          status,
+          genres
+        });
       } catch (err) {
         return JSON.stringify({
           title: "",
@@ -13708,7 +13715,9 @@
         }
         return JSON.stringify(paragraphs);
       } catch (err) {
-        return JSON.stringify([`[Error extracting chapter text: ${err.message}]`]);
+        return JSON.stringify([
+          `[Error extracting chapter text: ${err.message}]`
+        ]);
       }
     }
     getSearchResults(payload, query) {

@@ -4,6 +4,13 @@
  * Base class and TypeScript contract types for all Sutori scrapers.
  */
 
+export interface SutoriRequest {
+  url: string;
+  method?: "GET" | "POST";
+  headers?: Record<string, string>;
+  body?: string;
+}
+
 export interface NovelDetails {
   title: string;
   author: string;
@@ -31,7 +38,6 @@ export interface ExtensionManifest {
   name: string;
   baseUrl: string;
   version: string;
-  lang?: string;
   langs?: string[];
   iconUrl?: string;
 }
@@ -56,43 +62,79 @@ export abstract class SutoriExtension {
     return "";
   }
 
-  /**
-   * Parse novel metadata from the raw payload (HTML or JSON API response).
-   */
-  abstract getNovelDetails(payload: string): string;
+  // ─── Browse ─────────────────────────────────────────────────────────────────
 
   /**
-   * Parse the full chapter list from the raw payload.
+   * Defines the HTTP request needed to fetch the browse/home page.
    */
-  abstract getChapterList(payload: string): string;
+  abstract getBrowseRequest(page: number): SutoriRequest;
 
   /**
-   * Extract clean paragraph text from a chapter payload.
+   * Parses the HTML/JSON response from the browse request into a list of search results.
    */
-  abstract getChapterText(payload: string): string;
+  abstract parseBrowseResponse(payload: string): SearchResult[];
+
+  // ─── Latest ─────────────────────────────────────────────────────────────────
 
   /**
-   * Search for novels by query string.
+   * Defines the HTTP request needed to fetch the latest updates page.
    */
-  abstract getSearchResults(payload: string, query: string): string;
+  abstract getLatestRequest(page: number): SutoriRequest;
 
   /**
-   * Build the full search URL or API endpoint for a given query.
+   * Parses the HTML/JSON response from the latest updates request into a list of search results.
    */
-  abstract buildSearchUrl(query: string, page?: number): string;
+  abstract parseLatestResponse(payload: string): SearchResult[];
+
+  // ─── Search ─────────────────────────────────────────────────────────────────
 
   /**
-   * Build the full URL for a novel detail page.
+   * Defines the HTTP request needed to perform a search query.
    */
-  buildNovelUrl(slug: string): string {
-    return `${this.baseUrl}/${slug}`;
+  abstract getSearchRequest(query: string, page: number): SutoriRequest;
+
+  /**
+   * Parses the HTML/JSON response from the search request into a list of search results.
+   */
+  abstract parseSearchResponse(payload: string): SearchResult[];
+
+  // ─── Novel Details ──────────────────────────────────────────────────────────
+
+  /**
+   * Defines the HTTP request needed to fetch a novel's details page.
+   */
+  abstract getNovelDetailsRequest(url: string): SutoriRequest;
+
+  /**
+   * Parses the HTML/JSON response into NovelDetails metadata.
+   */
+  abstract parseNovelDetails(payload: string): NovelDetails;
+
+  // ─── Chapter List ───────────────────────────────────────────────────────────
+
+  /**
+   * Defines the HTTP request needed to fetch a novel's chapter list.
+   * By default, it's the same URL as the novel details. Extensions can override this.
+   */
+  getChapterListRequest(url: string): SutoriRequest {
+    return this.getNovelDetailsRequest(url);
   }
 
   /**
-   * Build the full URL for a chapter page.
+   * Parses the HTML/JSON response into a list of ChapterItem.
    */
-  buildChapterUrl(chapterUrl: string): string {
-    if (chapterUrl.startsWith("http")) return chapterUrl;
-    return `${this.baseUrl}${chapterUrl.startsWith("/") ? "" : "/"}${chapterUrl}`;
-  }
+  abstract parseChapterList(payload: string): ChapterItem[];
+
+  // ─── Chapter Text ───────────────────────────────────────────────────────────
+
+  /**
+   * Defines the HTTP request needed to fetch a chapter's text.
+   */
+  abstract getChapterTextRequest(url: string): SutoriRequest;
+
+  /**
+   * Parses the HTML/JSON response into clean paragraph texts.
+   */
+  abstract parseChapterText(payload: string): string[];
+
 }
